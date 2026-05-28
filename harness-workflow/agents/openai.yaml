@@ -1,0 +1,4 @@
+interface:
+  display_name: "Harness Workflow"
+  short_description: "Run executor/reviewer strict harness workflows"
+  default_prompt: "Use $harness-workflow to run this task with executor and reviewer subagents."

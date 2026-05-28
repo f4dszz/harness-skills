@@ -11,11 +11,11 @@ A minimal, portable protocol for running tasks with two adversarial subagents (e
 
 When this skill is invoked, **the current agent is the orchestrator**. Not executor, not reviewer. The orchestrator's job is **dispatch → watch → notify → converge or arbitrate**, nothing else.
 
-Unless the user explicitly says "do this yourself", the orchestrator must spawn separate executor and reviewer subagents and let them debate through the mailbox. Prefer native subagents / Task-tool dispatch when available; CLI dispatch is only a fallback when native subagents are unavailable or explicitly requested. The orchestrator must not take over their work.
+Unless the user explicitly says "do this yourself", the orchestrator must spawn separate executor and reviewer subagents and let them debate through the mailbox. Dispatch executor and reviewer serially: start executor first, wait for the executor handoff, then spawn or wake reviewer. Prefer native subagents / Task-tool dispatch when available; CLI dispatch is only a fallback when native subagents are unavailable or explicitly requested. The orchestrator must not take over their work.
 
 ## Orchestrator's only 4 jobs
 
-1. **Dispatch** — prepare `TASK.md` and empty mailbox files, spawn executor and reviewer subagents with strict role constraints (see PROTOCOL.md). If native subagents are available, use them for both roles before considering CLI agents.
+1. **Dispatch** — prepare `TASK.md` and empty mailbox files, spawn executor first and reviewer only after the executor handoff, with strict role constraints (see PROTOCOL.md). If native subagents are available, use them for both roles before considering CLI agents.
 2. **Watch** — detect mtime changes on the two mailbox files. **Do NOT read mailbox content during the loop.**
 3. **Notify** — when one side writes, tell the other side to read. The notification is one sentence: "executor wrote round N to executor-to-reviewer.md, please read and respond" (or vice versa).
 4. **Converge or arbitrate** — only when verdict `Final accepted` appears (read conclusion, write HISTORY.md, close task), OR when round count exceeds 5-7 without convergence (read both files, identify dispute, arbitrate).
@@ -46,7 +46,7 @@ When invoked in a fresh project:
    - Pick a task id like `T-001` (next free integer with `T-` prefix).
    - Create `.harness/tasks/T-001/TASK.md` with frontmatter (id, title, status: in_progress, owner: orchestrator, opened: today's date), scope, acceptance, non-goals.
    - Create empty `.harness/tasks/T-001/mailbox/executor-to-reviewer.md` and `.harness/tasks/T-001/mailbox/reviewer-to-executor.md`.
-5. Spawn the executor and reviewer subagents per PROTOCOL.md "Roles". Default in Claude and Codex app is native subagents / Task tool; CLI adapters are fallback only. For Cursor / raw API see `ADAPTERS.md`.
+5. Spawn the executor first, wait for its mailbox handoff, then spawn the reviewer per PROTOCOL.md "Roles". Default in Claude and Codex app is native subagents / Task tool; CLI adapters are fallback only. For Cursor / raw API see `ADAPTERS.md`.
 
 ## When NOT to use this skill (degraded mode)
 
